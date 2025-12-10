@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>23×23 Interlocked Crossword — 45 Answers</title>
+<style>
+  /* Washington Post-like visual style */
+  :root{
+    --cell-size:34px;
+    --gap:0;
+    --black:#111;
+    --accent:#1f78b4;
+    --highlight:#fff5b1;
+    --correct:#dff7e6;
+    --wrong:#ffdfe0;
+  }
+  html,body{height:100%}
+  body{
+    margin:18px;
+    font-family: "Merriweather", "Times New Roman", Times, serif;
+    background:#f3f4f6;
+    color:#111;
+  }
+  h1{margin:0 0 8px;font-weight:700;font-size:20px}
+  .top{
+    display:flex;
+    gap:16px;
+    align-items:flex-start;
+    flex-wrap:wrap;
+  }
+  .left{
+    width:360px;
+    background:white;
+    padding:12px;
+    border-radius:6px;
+    box-shadow:0 2px 8px rgba(10,10,10,0.06);
+    height:78vh;
+    overflow:auto;
+  }
+  .grid-wrap{
+    background:white;
+    padding:12px;
+    border-radius:6px;
+    box-shadow:0 2px 8px rgba(10,10,10,0.06);
+    flex:1;
+    min-width:320px;
+    height:78vh;
+    overflow:auto;
+  }
+  .controls{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  button{background:var(--accent);color:white;border:0;padding:8px 10px;border-radius:6px;cursor:pointer;font-weight:700}
+  button.secondary{background:#444}
+  .clue-section{margin-bottom:12px}
+  .clue-section h3{margin:6px 0 8px;font-size:14px;font-weight:700}
+  .clue{padding:8px;border-radius:6px;margin-bottom:6px;background:#fbfdff;cursor:pointer;display:flex;gap:8px;align-items:center;border:1px solid #eef3f8}
+  .clue:hover{background:#f0f7fb}
+  .clue .num{font-weight:700;color:var(--accent);min-width:36px;text-align:right;font-family:Arial,Helvetica,sans-serif}
+  .clue .text{flex:1;font-family:Arial,Helvetica,sans-serif;font-size:13px}
+  .board{
+    width:calc(var(--cell-size)*23 + 2px);
+    display:inline-block;
+    border:6px solid #111;
+    background:#fff;
+    padding:6px;
+  }
+  .row{display:flex}
+  .cell{
+    width:var(--cell-size);
+    height:var(--cell-size);
+    box-sizing:border-box;
+    border:1px solid #bfc8d2;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    font-weight:700;
+  }
+  .cell input{
+    width:100%;height:100%;border:0;background:transparent;text-align:center;font-size:16px;font-family:Georgia, "Times New Roman", Times, serif;outline:none;text-transform:uppercase;
+  }
+  .cell.black{
+    background:var(--black);
+    border:1px solid var(--black);
+  }
+  .cell .num{
+    position:absolute;left:3px;top:2px;font-size:11px;color:#111;font-weight:700;font-family:Arial,Helvetica,sans-serif;
+  }
+  .cell.highlight{background:var(--highlight)}
+  .cell.correct{background:var(--correct)}
+  .cell.wrong{background:var(--wrong)}
+  .footer{margin-top:8px;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#333}
+  @media (max-width:980px){
+    .top{flex-direction:column}
+    .left{width:100%;height:auto}
+    .grid-wrap{width:100%;height:auto}
+    .board{transform:scale(0.95);transform-origin:left top}
+  }
+</style>
+</head>
+<body>
+  <h1>23×23 Interlocked Crossword — 45 Answers</h1>
+  <div style="font-family:Arial,Helvetica,sans-serif;color:#333;margin-bottom:10px">
+    Click a clue to highlight and focus. Type letters or digits. Use Check / Reveal / Clear. Grid styled like newspaper puzzles.
+  </div>
+
+  <div class="top">
+    <div class="left" id="cluesPanel">
+      <div class="controls">
+        <button id="checkBtn">Check</button>
+        <button id="revealBtn" class="secondary">Reveal</button>
+        <button id="clearBtn" class="secondary">Clear</button>
+      </div>
+
+      <div class="clue-section">
+        <h3>Across & Down — All Clues (45)</h3>
+        <div id="cluesList"></div>
+      </div>
+      <div class="footer">Tip: click a clue to jump to its location. This is a 23×23 interlocked grid.</div>
+    </div>
+
+    <div class="grid-wrap">
+      <div id="boardContainer" style="overflow:auto; padding:6px;">
+        <div id="board" class="board" aria-label="Crossword grid"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* === WORD LIST ===
+  Use the answers from the project. Keep uppercase, no spaces (spaces removed).
+  Numeric answers remain digits. Some answers changed slightly to fit crossword cells (no special chars).
+*/
+const WORDS = [
+  // Elementary
+  {id:'E1', text:'7', clue:'42 ÷ 6'},
+  {id:'E2', text:'7', clue:'63 ÷ 9'},
+  {id:'E3', text:'12', clue:'84 ÷ 7'},
+  {id:'E4', text:'11', clue:'55 ÷ 5'},
+  {id:'E5', text:'9', clue:'72 ÷ 8'},
+  {id:'E6', text:'8', clue:'96 ÷ 12'},
+  {id:'E7', text:'12', clue:'144 ÷ 12'},
+  {id:'E8', text:'9', clue:'90 ÷ 10'},
+  {id:'E9', text:'16', clue:'48 ÷ 3'},
+  {id:'E10', text:'9', clue:'81 ÷ 9'},
+  {id:'E11', text:'12', clue:'132 ÷ 11'},
+  {id:'E12', text:'25', clue:'100 ÷ 4'},
+  {id:'E13', text:'27', clue:'135 ÷ 5'},
+  {id:'E14', text:'21', clue:'168 ÷ 8'},
+  {id:'E15', text:'30', clue:'210 ÷ 7'},
+
+  // Middle
+  {id:'M1', text:'OCTAGON', clue:'A polygon with 8 sides'},
+  {id:'M2', text:'180', clue:'Sum of angles in a triangle'},
+  {id:'M3', text:'ISOSCELES', clue:'A triangle with two equal sides'},
+  {id:'M4', text:'CYLINDER', clue:'A 3-D shape with circular base'},
+  {id:'M5', text:'CIRCUMFERENCE', clue:'Distance around a circle'},
+  {id:'M6', text:'TANGENT', clue:'Line touching a circle at one point'},
+  {id:'M7', text:'RIGHT', clue:'A 90° angle'},
+  {id:'M8', text:'EQUILATERAL', clue:'A triangle with all equal sides'},
+  {id:'M9', text:'RADIUS', clue:'Half the diameter'},
+  {id:'M10', text:'VERTICES', clue:'Corners of a polygon'},
+  {id:'M11', text:'FACE', clue:'Flat surface of a 3-D shape'},
+  {id:'M12', text:'RECTANGLE', clue:'A parallelogram with 4 right angles'},
+  {id:'M13', text:'NET', clue:'A figure that can be folded into a 3-D shape'},
+  {id:'M14', text:'STRAIGHT', clue:'Number of degrees in a straight angle'},
+  {id:'M15', text:'PERIMETER', clue:'Distance around a shape'},
+
+  // High School / AP
+  {id:'H1', text:'10', clue:'If f(x)=3x−2, find f(4)'},
+  {id:'H2', text:'3', clue:'Solve: log₁₀(1000)'},
+  {id:'H3', text:'XMINUS7', clue:'Inverse of f(x)=x+7'},
+  {id:'H4', text:'9', clue:'If g(x)=x², find g(−3)'},
+  {id:'H5', text:'5', clue:'Amplitude of y=5 sin(x)'},
+  {id:'H6', text:'PI', clue:'Period of y=cos(2x)'},
+  {id:'H7', text:'RIGHT3', clue:'Horizontal shift in y=(x−3)²'},
+  {id:'H8', text:'X7', clue:'Simplify: (x³)(x⁴)'},
+  {id:'H9', text:'NEG1NEG4', clue:'Vertex of y=(x+1)²−4'},
+  {id:'H10', text:'XGE2', clue:'Domain of f(x)=√(x−2)'},
+  {id:'H11', text:'2XPLUS2', clue:'If f(x)=2x and g(x)=x+1, find f(g(x))'},
+  {id:'H12', text:'3', clue:'Zero of f(x)=4x−12'},
+  {id:'H13', text:'XEQ4', clue:'Asymptote of f(x)=1/(x−4)'},
+  {id:'H14', text:'1', clue:'Evaluate: sin(π/2)'},
+  {id:'H15', text:'INFINITY', clue:'End behavior of 2x³ (as x→∞)'}
+];
+
+// Grid dimensions
+const ROWS = 23, COLS = 23;
+
+// Initialize empty grid with nulls
+let grid = Array.from({length:ROWS}, ()=> Array.from({length:COLS}, ()=> null));
+
+// Each placed word will have: id, text, row, col, dir ('across'|'down'), number (for clue label)
+let placed = [];
+
+/* Helper: test if word fits at row,col in dir without conflicting other letters (except matching)
+   and not going out of bounds, and not adjacent creating illegal letter adjacency (basic check)
+*/
+function canPlace(word, r, c, dir){
+  const L = word.length;
+  if(dir==='across'){
+    if(c+L > COLS) return false;
+    for(let i=0;i<L;i++){
+      const cell = grid[r][c+i];
+      if(cell !== null && cell !== word[i]) return false;
+      // check surrounding vertical adjacency: if adjacent letter above/below not null while cell empty, permit? we'll allow as long as not conflicting
+    }
+    // check before and after cells to avoid creating 1-letter words
+    if(c-1 >=0 && grid[r][c-1] !== null) return false;
+    if(c+L < COLS && grid[r][c+L] !== null) return false;
+    return true;
+  } else {
+    if(r+L > ROWS) return false;
+    for(let i=0;i<L;i++){
+      const cell = grid[r+i][c];
+      if(cell !== null && cell !== word[i]) return false;
+    }
+    if(r-1 >=0 && grid[r-1][c] !== null) return false;
+    if(r+L < ROWS && grid[r+L][c] !== null) return false;
+    return true;
+  }
+}
+
+/* Place word on grid (assumes canPlace true) */
+function placeWord(word, r, c, dir){
+  for(let i=0;i<word.length;i++){
+    if(dir==='across') grid[r][c+i] = word[i];
+    else grid[r+i][c] = word[i];
+  }
+  placed.push({id:word.id, text:word.text, row:r, col:c, dir:dir});
+}
+
+/* Strategy:
+   1. Sort words by length descending to place longest first (helps crossings).
+   2. For each word, attempt to find any intersection with already placed letters:
+      - For each placed cell matching a letter, try to place the new word so that letter overlaps.
+      - Prefer placements that produce >=1 crossing and fit.
+   3. If no crossing found, try to place word in first available spot scanning rows for across, then columns for down.
+*/
+function autoPlaceAll(){
+  // Prepare words sorted by length desc
+  const words = WORDS.map(w=>({id:w.id,text:w.text.toUpperCase(),clue:w.clue})).sort((a,b)=>b.text.length - a.text.length);
+
+  // Place first (longest) in middle row across centered
+  const first = words.shift();
+  let startC = Math.max(0, Math.floor((COLS - first.text.length)/2));
+  let startR = Math.floor(ROWS/2);
+  placeWord(first, startR, startC, 'across');
+
+  // For each remaining word
+  words.forEach(w => {
+    const word = w.text;
+    let placedOk = false;
+
+    // Try to find crossing: iterate grid cells, if letter matches any position in word, try to align
+    for(let r=0; r<ROWS && !placedOk; r++){
+      for(let c=0; c<COLS && !placedOk; c++){
+        const ch = grid[r][c];
+        if(ch === null) continue;
+        // for each char index in word that equals ch, try place across with overlap at (r,c) OR down
+        for(let wi=0; wi<word.length && !placedOk; wi++){
+          if(word[wi] !== ch) continue;
+          // try place across so that word[wi] at (r,c) => start at c-wi
+          const sc = c - wi;
+          if(sc >=0 && sc + word.length <= COLS){
+            if(canPlace(word, r, sc, 'across')){
+              placeWord({id:w.id, text:word}, r, sc, 'across');
+              placedOk = true;
+              break;
+            }
+          }
+          // try place down so start row = r - wi
+          const sr = r - wi;
+          if(sr >=0 && sr + word.length <= ROWS){
+            if(canPlace(word, sr, c, 'down')){
+              placeWord({id:w.id, text:word}, sr, c, 'down');
+              placedOk = true;
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    // If not placed by crossing, try naive placement: scan rows for any across spot
+    if(!placedOk){
+      outer:
+      for(let r=0;r<ROWS;r++){
+        for(let c=0;c<=COLS - word.length;c++){
+          if(canPlace(word,r,c,'across')){
+            placeWord({id:w.id,text:word}, r, c, 'across');
+            placedOk = true;
+            break outer;
+          }
+        }
+      }
+    }
+
+    // If still not placed, try vertical scan
+    if(!placedOk){
+      outer2:
+      for(let c=0;c<COLS;c++){
+        for(let r=0;r<=ROWS - word.length;r++){
+          if(canPlace(word,r,c,'down')){
+            placeWord({id:w.id,text:word}, r, c, 'down');
+            placedOk = true;
+            break outer2;
+          }
+        }
+      }
+    }
+
+    // If still not placed (very unlikely in 23x23), place as block of blacks and a row of letters at bottom free area
+    if(!placedOk){
+      for(let r=0;r<ROWS && !placedOk;r++){
+        for(let c=0;c<COLS && !placedOk;c++){
+          if(c + word.length <= COLS){
+            // override empty cells
+            let ok = true;
+            for(let i=0;i<word.length;i++){
+              if(grid[r][c+i] !== null && grid[r][c+i] !== word[i]) { ok=false; break; }
+            }
+            if(ok){
+              placeWord({id:w.id,text:word}, r, c, 'across');
+              placedOk = true;
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // After placement, convert any remaining nulls to black squares
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      if(grid[r][c] === null) grid[r][c] = '#';
+    }
+  }
+}
+
+autoPlaceAll();
+
+/* Assign clue numbers: a number is placed on any cell that is a start of an across or down word.
+   We'll build clue objects with number, id, direction, row,col,length,text,clue
+*/
+let clues = [];
+let number = 1;
+placed.forEach(p => {
+  // determine if this placed item starts at a cell where numbering should be assigned.
+  // But we'll ensure unique numbers: if another word already had same start, it gets same number.
+});
+const numberGrid = Array.from({length:ROWS}, ()=> Array.from({length:COLS}, ()=> 0));
+
+// Build a map for placed words for quick lookup
+const placedMap = {}; // key id -> placed info
+placed.forEach(p => placedMap[p.id] = p);
+
+// determine starts
+placed.forEach(p => {
+  const r = p.row, c = p.col;
+  if(numberGrid[r][c] === 0){
+    numberGrid[r][c] = number++;
+  }
+});
+
+// Build clues array (we will include all placed words as across or down clues)
+placed.forEach(p => {
+  const startNum = numberGrid[p.row][p.col];
+  clues.push({
+    number: startNum,
+    id: p.id,
+    dir: p.dir,
+    row: p.row,
+    col: p.col,
+    length: p.text.length,
+    text: p.text,
+    clue: WORDS.find(w=>w.id===p.id).clue
+  });
+});
+
+// Sort clues visually: across then down, with numbers ascending
+const acrossClues = clues.filter(c=>c.dir==='across').sort((a,b)=>a.number - b.number);
+const downClues = clues.filter(c=>c.dir==='down').sort((a,b)=>a.number - b.number);
+
+// Render board
+const boardDiv = document.getElementById('board');
+
+// Create cell elements with inputs (non-black are letter cells)
+const cellElements = []; // store {el,input,row,col}
+for(let r=0;r<ROWS;r++){
+  const rowDiv = document.createElement('div');
+  rowDiv.className = 'row';
+  for(let c=0;c<COLS;c++){
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.dataset.r = r;
+    cell.dataset.c = c;
+    if(grid[r][c] === '#'){
+      cell.classList.add('black');
+    } else {
+      // letter cell
+      const inp = document.createElement('input');
+      inp.maxLength = 1;
+      inp.autocapitalize = 'characters';
+      inp.spellcheck = false;
+      inp.dataset.r = r;
+      inp.dataset.c = c;
+      inp.addEventListener('keydown', onKeyDown);
+      inp.addEventListener('input', onInput);
+      cell.appendChild(inp);
+    }
+    rowDiv.appendChild(cell);
+    cellElements.push({el:cell, r:r, c:c});
+  }
+  boardDiv.appendChild(rowDiv);
+}
+
+// Add numbers shown in top-left of start cells
+for(let r=0;r<ROWS;r++){
+  for(let c=0;c<COLS;c++){
+    const num = numberGrid[r][c];
+    const cell = boardDiv.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]');
+    if(num && !cell.classList.contains('black')){
+      const span = document.createElement('div');
+      span.className = 'num';
+      span.textContent = num;
+      cell.appendChild(span);
+    }
+  }
+}
+
+// Build clue list UI
+const cluesListDiv = document.getElementById('cluesList');
+
+function addClueElement(clueObj, index){
+  const el = document.createElement('div');
+  el.className = 'clue';
+  el.dataset.id = clueObj.id;
+  el.dataset.dir = clueObj.dir;
+  el.dataset.row = clueObj.row;
+  el.dataset.col = clueObj.col;
+  el.dataset.number = clueObj.number;
+  el.style.display = 'flex';
+  const numDiv = document.createElement('div');
+  numDiv.className = 'num';
+  numDiv.textContent = clueObj.number + (clueObj.dir==='across' ? 'A' : 'D');
+  const textDiv = document.createElement('div');
+  textDiv.className = 'text';
+  textDiv.textContent = clueObj.clue + ' (' + clueObj.text.length + ')';
+  el.appendChild(numDiv);
+  el.appendChild(textDiv);
+  el.addEventListener('click', ()=> focusClue(clueObj));
+  cluesListDiv.appendChild(el);
+}
+
+// Combine across then down into one list for left panel
+acrossClues.forEach((c)=> addClueElement(c));
+downClues.forEach((c)=> addClueElement(c));
+
+// Helper: focus clue - highlight its cells and focus first cell
+function focusClue(clue){
+  // clear previous highlights
+  document.querySelectorAll('.cell').forEach(c=> c.classList.remove('highlight'));
+  const cells = [];
+  const r = clue.row, c = clue.col;
+  for(let i=0;i<clue.length;i++){
+    let cellEl;
+    if(clue.dir === 'across'){
+      cellEl = boardDiv.querySelector('.cell[data-r="'+r+'"][data-c="'+(c+i)+'"]');
+    } else {
+      cellEl = boardDiv.querySelector('.cell[data-r="'+(r+i)+'"][data-c="'+c+'"]');
+    }
+    if(cellEl) {
+      cellEl.classList.add('highlight');
+      cells.push(cellEl);
+    }
+  }
+  // focus first input inside first highlighted cell
+  if(cells.length>0){
+    const inp = cells[0].querySelector('input');
+    if(inp) inp.focus();
+    // scroll into view
+    cells[0].scrollIntoView({behavior:'smooth',block:'center',inline:'center'});
+  }
+}
+
+// Keyboard navigation handlers
+function onKeyDown(e){
+  const inp = e.target;
+  const r = Number(inp.dataset.r), c = Number(inp.dataset.c);
+  if(e.key === 'ArrowRight'){ e.preventDefault(); focusNext(r,c, 'right'); }
+  else if(e.key === 'ArrowLeft'){ e.preventDefault(); focusNext(r,c, 'left'); }
+  else if(e.key === 'ArrowDown'){ e.preventDefault(); focusNext(r,c, 'down'); }
+  else if(e.key === 'ArrowUp'){ e.preventDefault(); focusNext(r,c, 'up'); }
+  else if(e.key === 'Backspace'){
+    if(inp.value === ''){ e.preventDefault(); focusNext(r,c,'left'); }
+  }
+}
+
+function onInput(e){
+  const inp = e.target;
+  inp.value = inp.value.toUpperCase().slice(0,1);
+  const r = Number(inp.dataset.r), c = Number(inp.dataset.c);
+  // auto-move right if next cell is not black
+  focusNext(r,c,'right');
+}
+
+function focusNext(r,c,dir){
+  let nr=r,nc=c;
+  if(dir==='right'){ nc = c+1; while(nc<COLS && boardDiv.querySelector('.cell[data-r="'+r+'"][data-c="'+nc+'"]').classList.contains('black')) nc++; }
+  if(dir==='left'){ nc = c-1; while(nc>=0 && boardDiv.querySelector('.cell[data-r="'+r+'"][data-c="'+nc+'"]').classList.contains('black')) nc--; }
+  if(dir==='down'){ nr = r+1; while(nr<ROWS && boardDiv.querySelector('.cell[data-r="'+nr+'"][data-c="'+c+'"]').classList.contains('black')) nr++; }
+  if(dir==='up'){ nr = r-1; while(nr>=0 && boardDiv.querySelector('.cell[data-r="'+nr+'"][data-c="'+c+'"]').classList.contains('black')) nr--; }
+  if(nr>=0 && nr<ROWS && nc>=0 && nc<COLS){
+    const el = boardDiv.querySelector('.cell[data-r="'+nr+'"][data-c="'+nc+'"]');
+    if(el && !el.classList.contains('black')){
+      const inp = el.querySelector('input');
+      if(inp){ inp.focus(); el.classList.add('highlight'); }
+    }
+  }
+}
+
+// Check button logic: compare each placed word to user input
+document.getElementById('checkBtn').addEventListener('click', ()=>{
+  // For each placed word, read letters and compare
+  placed.forEach(p => {
+    const len = p.text.length;
+    let user = '';
+    for(let i=0;i<len;i++){
+      let rr = p.row + (p.dir==='down' ? i : 0);
+      let cc = p.col + (p.dir==='across' ? i : 0);
+      const cell = boardDiv.querySelector('.cell[data-r="'+rr+'"][data-c="'+cc+'"]');
+      const inp = cell && cell.querySelector('input');
+      user += inp ? (inp.value.toUpperCase() || ' ') : ' ';
+    }
+    user = user.replace(/\s+/g,'');
+    if(user === p.text){
+      // mark correct cells green
+      for(let i=0;i<len;i++){
+        let rr = p.row + (p.dir==='down' ? i : 0);
+        let cc = p.col + (p.dir==='across' ? i : 0);
+        const cell = boardDiv.querySelector('.cell[data-r="'+rr+'"][data-c="'+cc+'"]');
+        if(cell && !cell.classList.contains('black')){ cell.classList.remove('wrong'); cell.classList.add('correct'); }
+      }
+    } else {
+      // mark wrong cells red (only those lettered)
+      for(let i=0;i<len;i++){
+        let rr = p.row + (p.dir==='down' ? i : 0);
+        let cc = p.col + (p.dir==='across' ? i : 0);
+        const cell = boardDiv.querySelector('.cell[data-r="'+rr+'"][data-c="'+cc+'"]');
+        if(cell && !cell.classList.contains('black')){ cell.classList.remove('correct'); cell.classList.add('wrong'); }
+      }
+    }
+  });
+});
+
+// Reveal button fills all answers
+document.getElementById('revealBtn').addEventListener('click', ()=>{
+  if(!confirm('Reveal all answers?')) return;
+  placed.forEach(p=>{
+    for(let i=0;i<p.text.length;i++){
+      const rr = p.row + (p.dir==='down' ? i : 0);
+      const cc = p.col + (p.dir==='across' ? i : 0);
+      const cell = boardDiv.querySelector('.cell[data-r="'+rr+'"][data-c="'+cc+'"]');
+      if(cell && !cell.classList.contains('black')){
+        const inp = cell.querySelector('input');
+        if(inp) inp.value = p.text[i];
+        cell.classList.remove('wrong'); cell.classList.add('correct');
+      }
+    }
+  });
+});
+
+// Clear button empties all entries
+document.getElementById('clearBtn').addEventListener('click', ()=>{
+  if(!confirm('Clear all entries?')) return;
+  document.querySelectorAll('.cell').forEach(cell=>{
+    if(!cell.classList.contains('black')){
+      const inp = cell.querySelector('input');
+      if(inp) inp.value = '';
+      cell.classList.remove('correct','wrong','highlight');
+    }
+  });
+});
+
+// Clicking a clue scrolls & focuses
+document.querySelectorAll('.clue').forEach(()=>{}); // noop ensure DOM ready
+
+function buildCluesListUI(){
+  const list = document.getElementById('cluesList');
+  list.innerHTML = '';
+  const add = (carr, label) => {
+    const header = document.createElement('div');
+    header.style.fontWeight='700'; header.style.margin='6px 0 4px';
+    header.textContent = label;
+    list.appendChild(header);
+    carr.forEach(cl=>{
+      const item = document.createElement('div');
+      item.className = 'clue';
+      item.dataset.id = cl.id;
+      item.dataset.number = cl.number;
+      item.dataset.dir = cl.dir;
+      item.style.display='flex';
+      const num = document.createElement('div'); num.className='num'; num.textContent = cl.number + (cl.dir==='across'?'A':'D');
+      const txt = document.createElement('div'); txt.className='text'; txt.textContent = cl.clue + ' ('+cl.length+')';
+      item.appendChild(num); item.appendChild(txt);
+      item.addEventListener('click', ()=> {
+        focusClue(cl);
+      });
+      list.appendChild(item);
+    });
+  };
+  add(acrossClues, 'Across');
+  add(downClues, 'Down');
+}
+buildCluesListUI();
+
+// small UX: clicking outside clears highlights
+document.addEventListener('click', (e)=>{
+  if(e.target.closest('.clue') || e.target.closest('.cell') || e.target.closest('.controls')) return;
+  document.querySelectorAll('.cell').forEach(c=>c.classList.remove('highlight'));
+});
+
+</script>
+</body>
+</html>
